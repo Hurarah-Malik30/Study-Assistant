@@ -1,0 +1,48 @@
+services:
+  # 1. The Database
+  db:
+    image: postgres:15
+    environment:
+      - POSTGRES_DB=${DB_NAME}
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    ports:
+      - "5432:5432"
+
+  # 2. Django (User & Auth)
+  django:
+    build: ./backend/core
+    volumes:
+      - ./backend/core:/app
+    ports:
+      - "8000:8000"
+    env_file: .env
+    depends_on:
+      - db
+
+  # 3. FastAPI (AI Brain)
+  fastapi:
+    build: ./backend/fastapi_app
+    volumes:
+      - ./backend/fastapi_app:/app
+    ports:
+      - "8001:8001"
+    env_file: .env
+    depends_on:
+      - db
+
+  # 4. React (Frontend)
+  frontend:
+    build: ./frontend/assistant_app
+    volumes:
+      - ./frontend/assistant_app:/app
+      - /app/node_modules  # This prevents local node_modules from overriding container ones
+    ports:
+      - "5173:5173"
+    stdin_open: true
+    tty: true
+
+volumes:
+  postgres_data:
